@@ -11,6 +11,7 @@
 ![pytest](https://img.shields.io/badge/pytest-249%20testes-0A9EDC?logo=pytest&logoColor=white)
 ![Neon](https://img.shields.io/badge/Neon-0065FF?logo=neon&logoColor=white)
 ![Render](https://img.shields.io/badge/Render-46E3B7?logo=render&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
 API REST **multi-usuário** de controle financeiro pessoal com autenticação JWT, isolamento de dados por usuário e deploy no Render + Neon.
 
@@ -21,7 +22,7 @@ API REST **multi-usuário** de controle financeiro pessoal com autenticação JW
 
 ## Sumário
 
-[Sobre](#sobre-o-projeto) · [Funcionalidades](#funcionalidades) · [Stack](#stack) · [Como rodar](#como-rodar) · [Deploy](#deploy) · [Como usar](#como-usar) · [Endpoints](#endpoints) · [Regras](#regras-de-negócio) · [Códigos](#códigos-de-status) · [Modelo de dados](#modelo-de-dados) · [Frontend](#frontend) · [Decisões](#decisões-técnicas) · [Qualidade](#qualidade) · [O que falta](#o-que-falta)
+[Sobre](#sobre-o-projeto) · [Funcionalidades](#funcionalidades) · [Como rodar](#como-rodar) · [Deploy](#deploy) · [Como usar](#como-usar) · [Regras](#regras-de-negócio) · [Modelo de dados](#modelo-de-dados) · [Frontend](#frontend) · [Decisões](#decisões-técnicas)
 
 ## Sobre o projeto
 
@@ -72,47 +73,31 @@ flowchart LR
 - **Auditoria:** timestamps `criado_em` e `atualizado_em` em todas as tabelas.
 - **Produção:** migrações com Alembic, CORS restrito, rate limiting e health check.
 
-## Stack
-
-| Camada | Tecnologia |
-|---|---|
-| Linguagem | Python 3.10+ (testado em 3.14) |
-| Framework | FastAPI 0.162 + Uvicorn |
-| ORM / banco | SQLAlchemy 2.1 + PostgreSQL (psycopg 3) |
-| Validação | Pydantic 2.14 + pydantic-settings |
-| Migrações | Alembic 1.20 |
-| Autenticação | PyJWT (HS256), pwdlib (Argon2), slowapi |
-| Frontend | HTML5, CSS3, JavaScript (módulos ES) |
-| Testes | pytest + TestClient sobre PostgreSQL real |
-| Deploy | Render (API) + Neon (PostgreSQL) |
 
 ## Como rodar
 
-Antes de começar, você precisa de Python 3.10+, PostgreSQL e Git.
+### Com Docker Compose
+
+Requisitos: Git, Docker e o plugin Docker Compose. O frontend fornecido está configurado para a API publicada; o Compose inicia somente a API e o banco.
 
 ```bash
-git clone <url-do-repositorio>
+git clone https://github.com/MoisesMayyer/Sistema-de-Controle-Financeiro
 cd controle_financeiro
-
-python3 -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-
-cp .env.example .env
-python -c "import secrets; print(secrets.token_hex(32))"
-# cole o valor em SECRET_KEY no .env
+docker compose up --build
 ```
 
-Preencha `SECRET_KEY` com a chave gerada e ajuste `DATABASE_URL` para o seu PostgreSQL local (driver `psycopg` 3). Depois:
+O Compose inicia o PostgreSQL e a API, aguarda o banco ficar saudável e aplica as migrações antes de iniciar a aplicação. A API fica disponível em **http://localhost:8000** e a documentação em **http://localhost:8000/docs**.
 
-```bash
-alembic upgrade head    # da raiz do projeto
-cd src
-uvicorn main:app --reload --port 8000
-```
+Para parar os serviços, use `Ctrl+C` e depois `docker compose down`. Os dados do PostgreSQL permanecem no volume `dados_postgres`; para removê-los também, use `docker compose down -v`.
+
+O Compose permite CORS para `http://localhost:5500`. Se servir outro frontend local, ajuste `CORS_ORIGINS` no `docker-compose.yaml` para a origem usada.
+
+> [!IMPORTANT]
+> As credenciais definidas no `docker-compose.yaml` são apenas para desenvolvimento local. Não as reutilize em produção.
+
 
 > [!TIP]
-> O schema vem das migrações, não de `create_all`. Rode `alembic upgrade head` da raiz (onde está o `alembic.ini`). O Uvicorn roda de dentro de `src/`.
+> O schema vem das migrações, não de `create_all`. Na execução local, rode `alembic upgrade head` da raiz (onde está o `alembic.ini`). O Uvicorn roda de dentro de `src/`. No Docker Compose, as migrações são aplicadas automaticamente ao iniciar a API.
 >
 > No Windows: `set PYTHONPATH=.` (cmd) ou `$env:PYTHONPATH="."` (PowerShell) se precisar rodar o Alembic de outro local.
 
@@ -152,7 +137,7 @@ A suíte usa **PostgreSQL real** e recria o schema a cada teste. Crie o banco um
 
 ```bash
 createdb -h localhost -U postgres test_controle_financeiro
-pip install -r requirements.txt  # já inclui pytest e httpx
+pip install -r requirements.txt
 pytest tests/test_routers
 ```
 
@@ -248,46 +233,6 @@ python -m http.server 8800 --directory docs
 ```
 
 Abra **http://localhost:8800**.
-
-## Endpoints
-
-As rotas protegidas pedem `Authorization: Bearer <token>`. "Dono" quer dizer que o registro pertence ao usuário logado; se não pertencer, a resposta é **404**.
-
-| Grupo | Método | Rota | Acesso | Descrição |
-|---|---|---|---|---|
-| Auth | POST | `/auth/login` | público | Autentica e devolve access + refresh |
-| Auth | POST | `/auth/refresh` | público | Renova o par de tokens (rotação stateless) |
-| Auth | GET | `/auth/me` | autenticado | Usuário do token |
-| Usuários | GET | `/usuarios/` | autenticado | Lista paginada: admin vê todos; comum, só a si |
-| Usuários | GET | `/usuarios/{id}` | dono ou admin | Busca usuário |
-| Usuários | POST | `/usuarios/` | público | Cria conta (`201`) |
-| Usuários | PUT | `/usuarios/{id}` | dono ou admin | Edita nome, e-mail e senha; `ativo` só admin |
-| Usuários | PATCH | `/usuarios/{id}/cancelar` | dono ou admin | Desativa a conta |
-| Usuários | DELETE | `/usuarios/{id}` | dono ou admin | Remove conta e dados (`204`) |
-| Transações | GET | `/transacoes/` | autenticado | Lista paginada com filtros |
-| Transações | GET | `/transacoes/{id}` | dono | Busca |
-| Transações | POST | `/transacoes/` | autenticado | Cria (`201`) |
-| Transações | PUT | `/transacoes/{id}` | dono | Atualiza; `categoria_id: null` desvincula |
-| Transações | DELETE | `/transacoes/{id}` | dono | Remove |
-| Categorias | GET | `/categorias/` | autenticado | Lista paginada com agregados |
-| Categorias | GET | `/categorias/{id}` | dono | Busca com agregados |
-| Categorias | POST | `/categorias/` | autenticado | Cria (`201`) |
-| Categorias | PUT | `/categorias/{id}` | dono | Atualiza |
-| Categorias | DELETE | `/categorias/{id}` | dono | Remove se não houver transações |
-| Metas | GET | `/metas/` | autenticado | Lista paginada com progresso |
-| Metas | GET | `/metas/{id}` | dono | Busca |
-| Metas | POST | `/metas/` | autenticado | Cria (`201`) |
-| Metas | PUT | `/metas/{id}` | dono | Atualiza |
-| Metas | DELETE | `/metas/{id}` | dono | Remove |
-| Metas | POST | `/metas/{id}/adicionar-valor` | dono | Adiciona ao progresso |
-| Relatórios | GET | `/relatorios/receitas` | autenticado | Lista receitas, com paginação e busca |
-| Relatórios | GET | `/relatorios/despesas` | autenticado | Lista despesas, com paginação e busca |
-| Relatórios | GET | `/relatorios/valor_receita` | autenticado | Soma das receitas do mês (`ano`, `mes`) |
-| Relatórios | GET | `/relatorios/valor_despesas` | autenticado | Soma das despesas do mês (`ano`, `mes`) |
-| Sistema | GET | `/` | público | Nome e versão da API |
-| Sistema | GET | `/health` | público | Health check |
-
-`GET /transacoes/`, `/categorias/`, `/metas/`, `/usuarios/` e `/relatorios/` aceitam `skip` (padrão `0`), `limit` (padrão `10`, máx `100`) e `busca`. Transações têm também `tipo`, `categoria_id`, `data_inicio`, `data_fim`. A resposta é `{ "items": [...], "total": 42, "skip": 0, "limit": 10 }`.
 
 ## Regras de negócio
 
@@ -390,36 +335,6 @@ categorias (1) ──< transacoes
 **Refresh token rotativo (stateless).** A cada uso do `/auth/refresh`, novos tokens são emitidos; o refresh antigo expira pelo tempo (`exp`). Não há armazenamento nem revogação no servidor.
 
 **TimestampMixin para auditoria.** `criado_em` e `atualizado_em` com `server_default=func.now()` e `onupdate=func.now()` em todas as tabelas.
-
-## Qualidade
-
-- **Tipagem:** `mypy --ignore-missing-imports --explicit-package-bases src` → *Success: no issues found in 29 source files*
-- **Testes:** `pytest` + `TestClient` em PostgreSQL real, **249 testes** cobrindo auth, isolamento, limites, metas e relatórios
-- **Cobertura:** Módulos de rotas com **100% de linhas e branches**; pacote `src` em **99%** (fora `/`, `/health` e ramo de `sub` não numérico)
-
-## O que falta
-
-Em ordem de prioridade:
-
-**Essencial**
-
-- [x] Suíte com `pytest` + `TestClient` (249 testes)
-- [x] Paginação e filtros (`tipo`, `data_inicio`/`data_fim`, `categoria_id`, `skip`/`limit`)
-- [x] Relatório mensal de receitas e despesas
-
-**Qualidade**
-
-- [x] Migrations com Alembic
-- [x] `criado_em` / `atualizado_em` (auditoria)
-- [x] `model_config = ConfigDict(from_attributes=True)` (Pydantic v2)
-
-**Produção**
-
-- [x] CORS configurado
-- [x] Refresh token rotativo
-- [x] Rate limiting
-- [x] Deploy com link público (Render + Neon)
-- [X] CI no GitHub Actions com pytest
 
 ## Status do projeto
 

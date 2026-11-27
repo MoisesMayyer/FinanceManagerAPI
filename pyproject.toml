@@ -23,7 +23,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "mypy",
-    "httpx",
+    "httpx2",
 ]
 
 [tool.setuptools]
