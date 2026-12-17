@@ -54,8 +54,8 @@ Its differentiator is **multi-user**: each account only sees its own data, filte
 Prerequisites: Git, Docker and the Docker Compose plugin. The provided frontend is configured for the published API; Compose starts only the API and the database.
 
 ```bash
-git clone https://github.com/MoisesMayyer/Sistema-de-Controle-Financeiro
-cd controle_financeiro
+git clone https://github.com/MoisesMayyer/FinanceManagerAPI
+cd FinanceManagerAPI
 docker compose up --build
 ```
 

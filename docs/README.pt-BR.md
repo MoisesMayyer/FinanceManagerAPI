@@ -1,4 +1,4 @@
-<h1 align="center">Controle Financeiro API</h1>
+<h1 align="center">FinanceManagerAPI</h1>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python">
@@ -54,8 +54,8 @@ O diferencial é o **multi-usuário**: cada conta vê apenas os próprios dados,
 Requisitos: Git, Docker e o plugin Docker Compose. O frontend fornecido está configurado para a API publicada; o Compose inicia somente a API e o banco.
 
 ```bash
-git clone https://github.com/MoisesMayyer/Sistema-de-Controle-Financeiro
-cd controle_financeiro
+git clone https://github.com/MoisesMayyer/FinanceManagerAPI
+cd FinanceManagerAPI
 docker compose up --build
 ```
 

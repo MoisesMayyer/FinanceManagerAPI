@@ -1,4 +1,4 @@
-<h1 align="center">Detalhes Técnicos — Controle Financeiro API</h1>
+<h1 align="center">Detalhes Técnicos — FinanceManagerAPI</h1>
 
 <p align="center">Idioma: <strong>Português (BR)</strong> · <a href="details.md">English</a></p>
 
