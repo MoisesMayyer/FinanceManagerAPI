@@ -1,2 +1,26 @@
 # Auto detect text files and perform LF normalization
-* text=auto
+* text=auto eol=lf
+
+# Linguagens do projeto (GitHub Linguist)
+*.py            text diff=python linguist-language=Python
+*.js            text linguist-language=JavaScript
+*.mjs           text linguist-language=JavaScript
+*.html          text linguist-language=HTML
+*.css           text linguist-language=CSS
+*.yml           text linguist-language=YAML
+*.yaml          text linguist-language=YAML
+*.toml          text linguist-language=TOML
+Dockerfile      text linguist-language=Dockerfile
+
+# Frontend detectado nas estatísticas de linguagem
+frontend/**/*.html linguist-detectable=true -linguist-vendored
+frontend/**/*.css  linguist-detectable=true -linguist-vendored
+frontend/**/*.js   linguist-detectable=true -linguist-vendored
+
+# Binários
+*.svg           text
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.gif           binary
+*.ico           binary

@@ -32,7 +32,7 @@ O diferencial é o **multi-usuário**: cada conta vê apenas os próprios dados,
 
 ```mermaid
 flowchart LR
-    subgraph Frontend["Frontend (docs/)"]
+    subgraph Frontend["Frontend (frontend/)"]
         DASH["Dashboard<br/>Saldo • Receitas • Despesas"]
         TRANS["Transações<br/>Filtros: tipo, categoria, período"]
         GOALS["Metas<br/>Progresso + Aportes"]
@@ -229,7 +229,7 @@ curl "http://localhost:8000/relatorios/valor_despesas?ano=2026&mes=10" \
 Frontend local (módulos ES precisam de HTTP; `file://` não funciona):
 
 ```bash
-python -m http.server 8800 --directory docs
+python -m http.server 8800 --directory frontend
 ```
 
 Abra **http://localhost:8800**.
@@ -307,7 +307,8 @@ categorias (1) ──< transacoes
 ├── tests/
 │   ├── conftest.py              # Fixtures e banco de teste
 │   └── test_routers/            # 249 testes: auth, usuários, categorias, transações, metas, relatórios
-├── docs/                        # Frontend (HTML/CSS/JS)
+├── frontend/                    # Frontend (HTML/CSS/JS)
+├── docs/                        # Documentação do projeto
 ├── pyproject.toml
 ├── requirements.txt
 └── .env.example                 # Exemplo de variáveis de ambiente (criar manualmente)
